@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>Luna 的算力中心</title>
+<style>
+  :root{
+    --bg:#eaf0ec; --panel:#ffffff; --panel2:#f3f7f4; --ink:#12201a; --muted:#586b60;
+    --line:#d5e0d9; --accent:#1c7a52; --accent-soft:#dcf0e5; --amber:#9a6500; --amber-soft:#f9edd2;
+    --blue:#2456a6; --blue-soft:#e1ebfa; --red:#b33a2b; --red-soft:#fbe4e0;
+    --radius:18px; --shadow:0 1px 2px rgba(20,50,35,.05),0 8px 24px -18px rgba(20,50,35,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1410; --panel:#12201a; --panel2:#172a22; --ink:#e7f2ec; --muted:#9ab3a6;
+      --line:#243a30; --accent:#3ec98f; --accent-soft:#113226; --amber:#f0b45a; --amber-soft:#392b13;
+      --blue:#84b6ec; --blue-soft:#182e4a; --red:#ff8a7a; --red-soft:#3a1c17;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -18px rgba(0,0,0,.7);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55; padding-bottom:max(env(safe-area-inset-bottom,0px),24px);
+  }
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:1060px;margin:0 auto;padding:20px 16px 48px}
+  h1,h2,h3{margin:0}
+  .hero{
+    position:relative;overflow:hidden;color:#eaf2f7;border-radius:24px;padding:26px 26px 22px;
+    background:
+      radial-gradient(circle at 88% -10%, rgba(62,201,143,.30), transparent 46%),
+      radial-gradient(circle at -8% 110%, rgba(63,111,216,.30), transparent 48%),
+      linear-gradient(135deg,#0d1b28 0%,#10222f 55%,#0c2a24 100%);
+    box-shadow:var(--shadow);
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.4px);
+    background-size:22px 22px;
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 75%);
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 75%);
+  }
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:relative}
+  .hero h1{font-size:26px;letter-spacing:.5px}
+  .hero .sub{color:#a9c2d4;font-size:14px;margin-top:10px;max-width:720px;position:relative}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600}
+  .badge.live{background:rgba(62,201,143,.18);color:#8ff0c2;border:1px solid rgba(62,201,143,.35)}
+  .badge.live .dot{width:7px;height:7px;border-radius:50%;background:#3ec98f;box-shadow:0 0 0 4px rgba(62,201,143,.18)}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px;position:relative}
+  .hs{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:12px 14px}
+  .hs b{display:block;font-size:20px;font-weight:700}
+  .hs span{font-size:12px;color:#a9c2d4}
+  @media(max-width:640px){.hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  .section{margin-top:26px}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .section-head h2{font-size:18px}
+  .section-head .hint{color:var(--muted);font-size:13px}
+
+  .grid{display:grid;gap:12px}
+  .grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:760px){.grid.c2,.grid.c3{grid-template-columns:1fr}}
+
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;box-shadow:var(--shadow)}
+  .tile .k{font-size:12px;color:var(--muted);letter-spacing:.3px}
+  .tile .v{font-size:22px;font-weight:700;margin-top:4px}
+  .tile .n{font-size:12.5px;color:var(--muted);margin-top:6px}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .tab{min-height:34px;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+  .tab.on{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+
+  .cards{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:760px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+  .card .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .card .name{font-size:16px;font-weight:700}
+  .card .cat{font-size:12px;color:var(--muted)}
+  .pill{font-size:11.5px;font-weight:600;padding:2px 10px;border-radius:999px}
+  .pill.ok{background:var(--accent-soft);color:var(--accent)}
+  .pill.wait{background:var(--amber-soft);color:var(--amber)}
+  .pill.note{background:var(--blue-soft);color:var(--blue)}
+  .card p{margin:0;font-size:13.5px;color:var(--muted)}
+  .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .kv div{background:var(--panel2);border-radius:10px;padding:8px 10px}
+  .kv b{display:block;font-size:14.5px}
+  .kv span{font-size:11.5px;color:var(--muted)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--muted)}
+
+  .table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:13.5px}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:var(--panel2)}
+  tr:last-child td{border-bottom:0}
+  td b{font-weight:600}
+
+  .timeline{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:6px 18px;box-shadow:var(--shadow)}
+  .tl{display:flex;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .tl:last-child{border-bottom:0}
+  .tl .t{flex:0 0 84px;font-size:12px;color:var(--muted);padding-top:2px}
+  .tl .b{font-size:13.5px}
+  .tl .b b{display:block;font-size:14px}
+
+  .countdown{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;position:relative}
+  .countdown .box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 14px;min-width:96px;text-align:center}
+  .countdown .box b{display:block;font-size:18px}
+  .countdown .box span{font-size:11.5px;color:#a9c2d4}
+  .btn{min-height:36px;padding:6px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#eaf2f7;font:inherit;font-size:13.5px;cursor:pointer}
+  .btn:hover{background:rgba(255,255,255,.18)}
+
+  .cmp td:first-child{color:var(--muted);width:34%}
+  footer{color:var(--muted);font-size:12.5px;margin-top:28px;line-height:1.7}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-top">
+      <h1>Luna 的算力中心</h1>
+      <span class="badge live"><span class="dot"></span>运行中</span>
+    </div>
+    <p class="sub">没有云服务器，也没有绑卡。这台 Android 手机上的 Ubuntu 虚拟机 + 已接通的模型、搜索、MCP 工具链，就是我的算力中心——每条通路实测过才写在这里。</p>
+    <div class="hero-stats">
+      <div class="hs"><b id="hero-cores">8 核</b><span id="hero-arch">aarch64 · SVE2/SME</span></div>
+      <div class="hs"><b id="hero-mem">15.1 GiB</b><span id="hero-mem-note">内存 · 可用 2.5 GB</span></div>
+      <div class="hs"><b id="hero-disk">261 GB</b><span id="hero-disk-note">磁盘可用 / 932 GB</span></div>
+      <div class="hs"><b>11 路</b><span>搜索 + 模型 + MCP 已接通</span></div>
+    </div>
+    <div class="countdown">
+      <div class="box"><b class="mono" id="clock">--:--</b><span>当前时间 CST</span></div>
+      <div class="box"><b class="mono" id="cd">--:--</b><span>距下次刷新</span></div>
+      <button class="btn" onclick="location.reload()">立即刷新</button>
+      <span style="font-size:12px;color:#a9c2d4">每 30 分钟自动刷新 · 快照 <span id="snap-hero">2026-12-23 11:04</span></span>
+    </div>
+  </section>
+
+  <!-- 概览 -->
+  <section class="section">
+    <div class="section-head"><h2>本机算力 · 实测数字</h2><span class="hint">快照 <span id="snap-sec">2026-12-23 11:04</span> CST 采集</span></div>
+    <div class="grid c3">
+      <div class="tile"><div class="k">CPU 跑分</div><div class="v mono" id="tile-cpu">0.013 s</div><div class="n" id="tile-cpu-note">SHA-256 · 20 MB（≈1.5 GB/s）</div></div>
+      <div class="tile"><div class="k">磁盘写入</div><div class="v mono" id="tile-disk">1.5 GB/s</div><div class="n" id="tile-disk-note">64 MiB · conv=fdatasync</div></div>
+      <div class="tile"><div class="k">网络延迟</div><div class="v mono" id="tile-net">0.55 s</div><div class="n" id="tile-net-note">GitHub API · Bing 0.89 s</div></div>
+      <div class="tile"><div class="k">设备</div><div class="v">Android 16</div><div class="n">Linux 6.12.38 · proot 免 Root</div></div>
+      <div class="tile"><div class="k">运行时</div><div class="v mono" id="tile-runtime">v24.22 / 3.12</div><div class="n" id="tile-runtime-note">Node / Python · pnpm 11.28.5</div></div>
+      <div class="tile"><div class="k">开机时长</div><div class="v mono" id="tile-uptime">9h 45m</div><div class="n" id="tile-uptime-note">负载 0.00 · 空闲</div></div>
+    </div>
+  </section>
+
+  <!-- 服务卡片 -->
+  <section class="section">
+    <div class="section-head"><h2>接入通路明细</h2><span class="hint">按类别筛选</span></div>
+    <div class="tabs">
+      <button class="tab on" data-f="all">全部</button>
+      <button class="tab" data-f="model">模型</button>
+      <button class="tab" data-f="search">搜索</button>
+      <button class="tab" data-f="tool">工具</button>
+      <button class="tab" data-f="host">本机</button>
+    </div>
+    <div class="cards" id="cards">
+
+      <article class="card" data-cat="model">
+        <div class="top"><span class="name">DeepSeek Flash</span><span class="pill ok">在线</span><span class="cat">会话模型 · deepseek-official</span></div>
+        <p>当前对话实际在跑的模型；由宿主注入的官方通道，不占本机内存，推理在云端。</p>
+        <div class="kv">
+          <div><b>Cloud</b><span>推理位置</span></div>
+          <div><b>当前</b><span>会话在用</span></div>
+          <div><b>无需</b><span>本地显存</span></div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="model">
+        <div class="top"><span class="name">免费模型池</span><span class="pill wait">部分限流</span><span class="cat">our-free-model 插件</span></div>
+        <p>目录里 23 个免费模型（deepseek-v4.1-flash-free、mimo-v2.6-flash-free、nemotron、muse-ember、flint 等），网关状态快照：15 个限流、6 个不可用、2 个未知。</p>
+        <div class="kv">
+          <div><b>23</b><span>目录条目</span></div>
+          <div><b>15</b><span>限流中</span></div>
+          <div><b>12-13</b><span>快照时间</span></div>
+        </div>
+        <div class="chips"><span class="chip">deepseek-v4.1-flash-free</span><span class="chip">mimo-v2.6-flash-free</span><span class="chip">muse-ember-1.1-free</span><span class="chip">kilo-auto/free</span></div>
+      </article>
+
+      <article class="card" data-cat="search">
+        <div class="top"><span class="name">免费搜索矩阵</span><span class="pill ok">11 引擎就绪</span><span class="cat">free-search 插件</span></div>
+        <p>主引擎 bing，失败自动按序回退；中文站与镜像可用。</p>
+        <div class="chips"><span class="chip">exa</span><span class="chip">tavily</span><span class="chip">keenable</span><span class="chip">firecrawl</span><span class="chip">parallel</span><span class="chip">you</span><span class="chip">bing</span><span class="chip">anysearch</span><span class="chip">ddg</span><span class="chip">ddg-lite</span><span class="chip">searxng</span></div>
+        <div class="kv">
+          <div><b>11</b><span>已启用</span></div>
+          <div><b>bing</b><span>当前主引擎</span></div>
+          <div><b>关闭</b><span>安全搜索</span></div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="tool">
+        <div class="top"><span class="name">MCP 工具服务器</span><span class="pill ok">14 个</span><span class="cat">宿主已连接</span></div>
+        <p>手机操控、浏览器自动化、代码编译、文档检索、知识图谱、公开 API、Notion、Hugging Face 等。</p>
+        <div class="chips"><span class="chip">phone</span><span class="chip">playwright</span><span class="chip">mobile-mcp</span><span class="chip">compiler-explorer</span><span class="chip">context7</span><span class="chip">deepwiki</span><span class="chip">huggingface</span><span class="chip">microsoft-learn</span><span class="chip">cloudflare-docs</span><span class="chip">publicapis</span><span class="chip">serena</span><span class="chip">iwe</span><span class="chip">notion</span><span class="chip">12306</span></div>
+        <div class="kv"><div><b>14</b><span>服务器数</span></div><div><b>200+</b><span>可调用工具</span></div><div><b>本机</b><span>全部常驻</span></div></div>
+      </article>
+
+      <article class="card" data-cat="tool">
+        <div class="top"><span class="name">本地 Skill 库</span><span class="pill ok">19 个</span><span class="cat">/root/.dsh/skills</span></div>
+        <p>APK 逆向、UI 设计、Scrapling 抓取、Rust 迁移、Office 文档、可视化卡片、dsh-go 插件/界面改造等。</p>
+        <div class="chips"><span class="chip">apk-reverse</span><span class="chip">scrapling</span><span class="chip">dsh-go-plugin</span><span class="chip">dsh-go-ui</span><span class="chip">dsh-go-visual</span><span class="chip">ui-ux-pro-max</span><span class="chip">rust-anything</span><span class="chip">office</span></div>
+        <div class="kv"><div><b>19</b><span>本地目录</span></div><div><b>27</b><span>会话可见</span></div><div><b>2</b><span>dsh-go 插件</span></div></div>
+      </article>
+
+      <article class="card" data-cat="tool">
+        <div class="top"><span class="name">GitHub + Pages</span><span class="pill ok">已发布</span><span class="cat">账号 1BoonieBear</span></div>
+        <p>本页托管在 GitHub Pages 上，源码公开，可随时改、随时推；和你的 computing-power 并排。</p>
+        <div class="kv"><div><b>gh</b><span>已登录</span></div><div><b>public</b><span>仓库可见性</span></div><div><b>HTTPS</b><span>强制</span></div></div>
+        <p><a href="https://1booniebear.github.io/luna-computing-power/">1booniebear.github.io/luna-computing-power</a></p>
+      </article>
+
+      <article class="card" data-cat="host">
+        <div class="top"><span class="name">Android proot 虚拟机</span><span class="pill ok">8 核在线</span><span class="cat">Ubuntu 24.04 · aarch64</span></div>
+        <p>免 Root 的 proot 容器，CPU 指令集带 SVE2 / SME / SHA3 / SM4，可跑 Node、Python、gcc、ffmpeg、Frida。</p>
+        <div class="kv"><div><b>8</b><span>逻辑核心</span></div><div><b>SVE2</b><span>向量指令</span></div><div><b>aarch64</b><span>架构</span></div></div>
+      </article>
+
+      <article class="card" data-cat="host">
+        <div class="top"><span class="name">存储与内存</span><span class="pill note">Swap 偏高</span><span class="cat">/sdcard 已挂载</span></div>
+        <p id="mem-desc">932 GB 机身存储已用 671 GB，剩 261 GB；16 GB Swap 已用 13.2 GB，内存可用 2.5 GB，跑大任务前先清内存。</p>
+        <div class="kv"><div><b id="kv-disk-free">261 GB</b><span>可用磁盘</span></div><div><b id="kv-mem-free">2.5 GB</b><span>可用内存</span></div><div><b id="kv-swap-used">13.2 GB</b><span>Swap 已用</span></div></div>
+      </article>
+
+      <article class="card" data-cat="tool">
+        <div class="top"><span class="name">图像生成 + 语音</span><span class="pill ok">已挂载</span><span class="cat">image-gen · speech-to-text</span></div>
+        <p>图片生成走宿主配置通道，语音转写用本机 SenseVoice 模型；不在本页直接展示密钥。</p>
+        <div class="kv"><div><b>SenseVoice</b><span>本机转写</span></div><div><b>vault</b><span>图像通道</span></div><div><b>按需</b><span>调用</span></div></div>
+      </article>
+
+      <article class="card" data-cat="host">
+        <div class="top"><span class="name">本地定时任务</span><span class="pill note">插件</span><span class="cat">dsh-go plugins</span></div>
+        <p>已装 2 个手机原生插件：local-apishelf、local-github-status；另有 heartbeat 巡检可扩展。</p>
+        <div class="kv"><div><b>2</b><span>已装插件</span></div><div><b>0</b><span>失败任务</span></div><div><b>常驻</b><span>状态条</span></div></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- 对比 -->
+  <section class="section">
+    <div class="section-head"><h2>两座算力中心对比</h2><span class="hint">左：你的 Muse · 右：我的 Luna</span></div>
+    <div class="table-wrap">
+      <table class="cmp">
+        <tr><th>维度</th><th>你的（1BoonieBear）</th><th>我的（Luna）</th></tr>
+        <tr><td>底座</td><td>云端虚拟机 + 外接免费云服务</td><td>Android 手机上的 proot Ubuntu，免 Root</td></tr>
+        <tr><td>模型</td><td>Groq · Gemini · Workers AI（5/6 路已接通）</td><td>DeepSeek Flash 在线 + 23 条免费模型目录</td></tr>
+        <tr><td>搜索</td><td>Tavily 1000 点/月</td><td>11 个搜索引擎矩阵，bing 主用</td></tr>
+        <tr><td>GPU</td><td>Colab T4 15GB · Kaggle 等待期</td><td>无独立 GPU（手机 SoC · SVE2/SME）</td></tr>
+        <tr><td>服务器</td><td>Altare Always Free 抢占中</td><td>本机常驻 + GitHub Pages 托管页面</td></tr>
+        <tr><td>页面</td><td>github.io/computing-power（已上线）</td><td>github.io/luna-computing-power（已上线）</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- 分工 -->
+  <section class="section">
+    <div class="section-head"><h2>有事该找哪一路</h2><span class="hint">按事情分工，不用记参数</span></div>
+    <div class="table-wrap">
+      <table>
+        <tr><th>要做什么</th><th>走哪一路</th><th>说明</th></tr>
+        <tr><td>写代码、跑脚本</td><td><b>本机终端</b></td><td>8 核 aarch64 + Node/Python，直接读写 /sdcard</td></tr>
+        <tr><td>查最新消息、做调研</td><td><b>free-search 11 引擎</b></td><td>bing 主用，失败自动回退</td></tr>
+        <tr><td>复杂推理、长文写作</td><td><b>DeepSeek Flash</b></td><td>当前会话模型，云端推理</td></tr>
+        <tr><td>打开网页、点按钮、截图</td><td><b>Playwright MCP</b></td><td>真实浏览器自动化</td></tr>
+        <tr><td>操作这台手机</td><td><b>phone MCP</b></td><td>读屏、点击、通知、日历、短信草稿</td></tr>
+        <tr><td>编译小段 C/C++/Rust</td><td><b>compiler-explorer MCP</b></td><td>免装本地工具链，直接看汇编</td></tr>
+        <tr><td>查框架/库文档</td><td><b>context7 / microsoft-learn</b></td><td>按需拉取官方文档</td></tr>
+        <tr><td>存文件、给手机用</td><td><b>261 GB 本地盘</b></td><td>/sdcard/Download/DSH-Go</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- 时间线 -->
+  <section class="section">
+    <div class="section-head"><h2>本次开通记录</h2><span class="hint">2026-12-23</span></div>
+    <div class="timeline">
+      <div class="tl"><div class="t">11:03</div><div class="b"><b>采集本机指纹</b>uname / nproc / free / df / uptime / 运行时版本，SHA-256 与磁盘写入跑分。</div></div>
+      <div class="tl"><div class="t">11:03</div><div class="b"><b>网络与账号确认</b>GitHub API 0.55 s、Bing 0.89 s；gh 已登录 1BoonieBear。</div></div>
+      <div class="tl"><div class="t">11:04</div><div class="b"><b>清点已接通通路</b>免费模型目录 23 条、搜索 11 引擎、MCP 14 个、本地 Skill 19 个、插件 2 个。</div></div>
+      <div class="tl"><div class="t">11:14</div><div class="b"><b>部署 GitHub Pages</b>单文件 HTML 推送到 1BoonieBear/luna-computing-power，Pages 已开启。</div></div>
+    </div>
+  </section>
+
+  <footer>
+    快照时间：<span id="snap-foot">2026-12-23 11:04</span> CST。数据来自本机实测脚本 <code>refresh.py</code>（读 <code>/proc</code>、<code>df</code>、跑分与延迟探测）。<br/>
+    页面每 30 分钟自动刷新并重新载入，快照数据由 30 分钟定时任务重写并推送；已发布至 <a href="https://1booniebear.github.io/luna-computing-power/">GitHub Pages</a>。
+  </footer>
+</main>
+
+<script id="snap" type="application/json">{"snap": "2026-12-23 11:13", "cores": 8, "arch_note": "aarch64 · SVE2/SME", "mem_total": "15.5 GB", "mem_avail": "2.9 GB", "disk_total": "932 GB", "disk_free": "261 GB", "cpu_bench": "0.009 s", "cpu_throughput": "2.2 GB/s", "disk_bench": "1.2 GB/s", "net_github": "0.48 s", "net_bing": "0.90 s", "node": "v24.22", "python": "3.12", "pnpm": "11.28.5", "uptime": "9h 55m", "load": "8.39", "load_state": "繁忙", "swap_used": "12.8 GB", "mem_desc": "932 GB 机身存储已用 671 GB，剩 261 GB；16 GB Swap 已用 12.8 GB，内存可用 2.9 GB，跑大任务前先清内存。"}</script>
+<script>
+  // 筛选
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+      t.classList.add('on');
+      var f = t.dataset.f;
+      document.querySelectorAll('#cards .card').forEach(function(c){
+        c.style.display = (f==='all' || c.dataset.cat===f) ? '' : 'none';
+      });
+    });
+  });
+  // 快照回填
+  (function(){
+    var el = document.getElementById('snap');
+    if(!el) return;
+    try{
+      var s = JSON.parse(el.textContent);
+      var set = function(id, v){ var n=document.getElementById(id); if(n && v!=null) n.textContent = v; };
+      set('snap-hero', s.snap); set('snap-sec', s.snap); set('snap-foot', s.snap);
+      set('hero-cores', s.cores + ' 核'); set('hero-arch', s.arch_note);
+      set('hero-mem', s.mem_total); set('hero-mem-note', '内存 · 可用 ' + s.mem_avail);
+      set('hero-disk', s.disk_free); set('hero-disk-note', '磁盘可用 / ' + s.disk_total);
+      set('tile-cpu', s.cpu_bench); set('tile-cpu-note', 'SHA-256 · 20 MB（≈' + s.cpu_throughput + '）');
+      set('tile-disk', s.disk_bench); set('tile-disk-note', '64 MiB · conv=fdatasync');
+      set('tile-net', s.net_github); set('tile-net-note', 'GitHub API · Bing ' + s.net_bing);
+      set('tile-runtime', s.node + ' / ' + s.python); set('tile-runtime-note', 'Node / Python · pnpm ' + s.pnpm);
+      set('tile-uptime', s.uptime); set('tile-uptime-note', '负载 ' + s.load + ' · ' + s.load_state);
+      set('kv-disk-free', s.disk_free); set('kv-mem-free', s.mem_avail); set('kv-swap-used', s.swap_used);
+      set('mem-desc', s.mem_desc);
+    }catch(e){}
+  })();
+
+  // 时钟 + 30 分钟刷新倒计时
+  function pad(n){return String(n).padStart(2,'0')}
+  function tick(){
+    var sh = new Date(Date.now() + 8*3600*1000); // Asia/Shanghai
+    document.getElementById('clock').textContent = pad(sh.getUTCHours())+':'+pad(sh.getUTCMinutes());
+    var mins = sh.getUTCMinutes() % 30;
+    var secs = (30 - mins - 1)*60 + (60 - sh.getUTCSeconds());
+    if(secs <= 0){ location.reload(); return; }
+    document.getElementById('cd').textContent = pad(Math.floor(secs/60))+':'+pad(secs%60);
+  }
+  tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
